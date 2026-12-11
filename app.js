@@ -23,7 +23,7 @@ const app = express();
 app.use(helmet());
 app.use(cors());
 app.options("{*splat}", cors());
-// app.set("trust proxy", true); // TODO: This wi ll be used once I deploy the app and solve the issue of rate limit bypassing
+// app.set("trust proxy", true); // TODO: This will be used once I deploy the app and solve the issue of rate limit bypassing
 //TODO: use this to limit for DM message and fetching tweets once they are completely implemented
 // This is a middleware function to limit the request received from one IP.
 
