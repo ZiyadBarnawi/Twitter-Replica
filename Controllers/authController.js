@@ -4,8 +4,8 @@ import { catchAsync } from "../Utils/catchAsync.js";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { OperationalErrors } from "../Utils/operationalErrors.js";
-import { sendEmail } from "./../Utils/emails.js";
 import { generateJwt } from "../Utils/generateJwt.js";
+import { agenda } from "../agenda.js";
 export const signup = catchAsync(async (req, res, next) => {
   let {
     username,
@@ -41,6 +41,11 @@ export const signup = catchAsync(async (req, res, next) => {
   });
   const token = generateJwt(user);
   user.password = undefined;
+  try {
+    agenda.now("send-welcome-email", { username, email });
+  } catch (err) {
+    console.error(err);
+  }
   res.status(201).json({ status: "success", token, data: { user } });
 });
 
@@ -54,15 +59,15 @@ export const login = catchAsync(async (req, res, next) => {
   let user;
   if (username)
     user = await Users.findOne({ username }).select(
-      "+password username role email phoneNumber savedLoginLocations"
+      "+password username role email phoneNumber savedLoginLocations",
     );
   else if (email)
     user = await Users.findOne({ email }).select(
-      "+password username role email phoneNumber savedLoginLocations"
+      "+password username role email phoneNumber savedLoginLocations",
     );
   else if (phoneNumber)
     user = await Users.findOne({ phoneNumber }).select(
-      "+password username role email phoneNumber savedLoginLocations"
+      "+password username role email phoneNumber savedLoginLocations",
     );
 
   if (!user) return next(new OperationalErrors("Invalid user credentials", 401));
@@ -103,14 +108,11 @@ export const forgotPassword = catchAsync(async (req, res, next) => {
 
   await user.save({ validateBeforeSave: false });
   try {
-    await sendEmail({
-      to: user.email,
-      subject: `Resetting your Twitter Replica Password (Valid for 10 mins)'`,
-      message: `You have requested a password reset. please use this link  \n
-    The URL: ${req.protocol}://${req.get("host")}/api/v1/users/resetPassword/${resetToken} \n
-    If you have't request a reset, you can ignore this safely. 
-    Have a happy day!✨
-    `,
+    agenda.now("send-forgot-password-email", {
+      protocol: req.protocol,
+      host: req.get("host"),
+      resetToken,
+      email: user.email,
     });
 
     res.status(200).json({
@@ -154,7 +156,7 @@ export const updatePassword = catchAsync(async (req, res, next) => {
   let user;
   if (req.token.username)
     user = await Users.findOne({ username: req.token.username }).select(
-      "+password username role email phoneNumber"
+      "+password username role email phoneNumber",
     );
 
   if (!user) return next(new OperationalErrors("No user was found with these credentials", 404));
@@ -188,7 +190,7 @@ export const authenticate = catchAsync(async (req, res, next) => {
   const decodedToken = await promisify(jwt.verify)(token, process.env.JWT_SECRET);
 
   const user = await Users.findOne({ _id: decodedToken.id }).select(
-    "+passwordUpdatedAt role  email verified private"
+    "+passwordUpdatedAt role  email verified private",
   );
 
   if (!user) return next(new OperationalErrors("The user account is no longer available.", 400));
@@ -196,7 +198,7 @@ export const authenticate = catchAsync(async (req, res, next) => {
   const hasUpdatedPassword = user.hasUpdatedPassword(decodedToken.iat);
   if (hasUpdatedPassword)
     return next(
-      new OperationalErrors("The user has recently updated his password. Login again!", 401)
+      new OperationalErrors("The user has recently updated his password. Login again!", 401),
     );
 
   req.token = decodedToken;
