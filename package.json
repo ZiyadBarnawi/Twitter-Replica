@@ -19,7 +19,9 @@
     "start:prod": "set NODE_ENV=production&& node --watch --env-file=.\\config.env server.js"
   },
   "dependencies": {
+    "@agendajs/mongo-backend": "^4.0.6",
     "@exortek/express-mongo-sanitize": "^1.1.0",
+    "agenda": "^6.2.9",
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
     "dompurify": "^3.2.7",

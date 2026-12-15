@@ -7,7 +7,7 @@ import { catchAsync } from "../Utils/catchAsync.js";
 import { OperationalErrors } from "../Utils/operationalErrors.js";
 import { filterObj } from "../Utils/filterObj.js";
 import * as factory from "./../Utils/handlerFactory.js";
-import { deleteOldFiles } from "../Utils/deleteOldFiles.js";
+import { agenda } from "../agenda.js";
 
 //* Multer config ////////////////////////////////////////////
 
@@ -118,8 +118,8 @@ export const updateMyUser = catchAsync(async (req, res, next) => {
   if (req.body?.password)
     return next(
       new OperationalErrors(
-        "You can't update your password in this endpoint. Please, use: users/updatePassword"
-      )
+        "You can't update your password in this endpoint. Please, use: users/updatePassword",
+      ),
     );
 
   //This filters out the object to only include certain fields
@@ -129,7 +129,7 @@ export const updateMyUser = catchAsync(async (req, res, next) => {
     "accountName",
     "externalLinks",
     "private",
-    "email"
+    "email",
   );
 
   if (req.files?.profilePic[0]?.buffer) updateFields.profilePic = req.files.profilePic[0].filename;
@@ -175,7 +175,7 @@ export const unfollow = catchAsync(async (req, res, next) => {
   const user = await Users.findById(req.token.id).select("+friends");
 
   const followedUserIndex = user?.friends.findIndex((userId) =>
-    userId.equals(ObjectId.createFromHexString(req.params.id))
+    userId.equals(ObjectId.createFromHexString(req.params.id)),
   );
   if (followedUserIndex === -1)
     return next(new OperationalErrors("There's no user with this id in your followers list"));

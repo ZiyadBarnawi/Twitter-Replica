@@ -1,4 +1,3 @@
-import dotenv from "dotenv";
 import express from "express";
 import morgan from "morgan";
 import { rateLimit } from "express-rate-limit";
@@ -6,8 +5,7 @@ import helmet from "helmet";
 import cors from "cors";
 import hpp from "hpp-clean";
 import { expressMongoSanitize } from "@exortek/express-mongo-sanitize";
-import { JSDOM } from "jsdom";
-import DOMPurify from "dompurify";
+
 // import * as XssClean from "xss-clean";
 
 import { router as usersRouter } from "./Routers/usersRouter.js";
@@ -16,6 +14,9 @@ import { OperationalErrors } from "./Utils/operationalErrors.js";
 import { globalErrorHandler } from "./Controllers/errorsController.js";
 import { chatsRouter } from "./Routers/chatRouter.js";
 import multer from "multer";
+import { Agenda, InMemoryNotificationChannel } from "agenda";
+import { MongoBackend } from "@agendajs/mongo-backend";
+import { agenda } from "./agenda.js";
 // dotenv.config({ path: "./config.env", quiet: true }); // Now I use node built-in --config-file flag
 
 const app = express();
@@ -43,6 +44,7 @@ app.use(expressMongoSanitize());
 
 app.use(hpp({ whitelist: ["username", "accountName", "email", "tags", "assets", "members"] }));
 
+await agenda.start(); // Start Agenda background jobs
 //Serves static files TODO: look for it in details later when uploading images
 // app.use(express.static("./Static"));
 app.use("/api", limiter); //to limit requests number
